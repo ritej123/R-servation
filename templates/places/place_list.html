@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Lieux{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  #map { height: 500px; border-radius: .5rem; }
+  .place-item { cursor: pointer; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Nos lieux</h1>
+
+<form method="get" id="search-form" class="row g-2 mb-4">
+  <div class="col-md-4">
+    <input type="text" name="q" value="{{ request.GET.q }}"
+           class="form-control" placeholder="Nom, ville ou adresse">
+  </div>
+  <div class="col-md-3">
+    <select name="category" class="form-select">
+      <option value="">Toutes les catégories</option>
+      {% for c in categories %}
+        <option value="{{ c.pk }}"
+          {% if request.GET.category == c.pk|stringformat:"d" %}selected{% endif %}>
+          {{ c.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select name="radius" class="form-select" title="Rayon (pour « Autour de moi »)">
+      {% for r in radii %}
+        <option value="{{ r }}"
+          {% if request.GET.radius == r|stringformat:"d" %}selected{% endif %}>
+          {{ r }} km
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <input type="hidden" name="lat" id="lat" value="{{ request.GET.lat }}">
+  <input type="hidden" name="lng" id="lng" value="{{ request.GET.lng }}">
+  <div class="col-md-3 d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Rechercher</button>
+    <button type="button" id="near-me" class="btn btn-outline-secondary">📍 Autour de moi</button>
+    <a href="{% url 'place-list' %}" class="btn btn-link">Réinitialiser</a>
+  </div>
+</form>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="list-group">
+      {% for place in places %}
+      <div class="list-group-item list-group-item-action place-item" data-id="{{ place.pk }}">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <span class="badge bg-secondary mb-1">{{ place.category }}</span>
+            <h6 class="mb-1">{{ place.name }}</h6>
+            <small class="text-muted">{{ place.address }}, {{ place.city }}</small>
+            {% if place.distance %}
+              <br><small class="text-primary">À {{ place.distance|floatformat:1 }} km</small>
+            {% endif %}
+          </div>
+          <a href="{% url 'place-detail' place.pk %}" class="btn btn-sm btn-outline-primary">Détails</a>
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-muted">Aucun lieu ne correspond à votre recherche.</p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div id="map"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ places_json|json_script:"places-data" }}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const places = JSON.parse(document.getElementById("places-data").textContent);
+
+// Échappe le texte avant de l'insérer dans une popup HTML
+const esc = s => s.replace(/[&<>"']/g, c =>
+  ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+// 1. La carte
+const map = L.map("map").setView([36.82, 10.2], 11);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(map);
+
+// 2. Un marqueur par lieu
+const markersById = {};
+places.forEach(p => {
+  markersById[p.id] = L.marker([p.lat, p.lng]).addTo(map).bindPopup(
+    `<strong>${esc(p.name)}</strong><br>${esc(p.category)}<br><a href="${p.url}">Voir le lieu</a>`
+  );
+});
+if (places.length) {
+  map.fitBounds(L.featureGroup(Object.values(markersById)).getBounds().pad(0.2));
+}
+
+// 3. Clic sur un élément de la liste : zoom + popup
+document.querySelectorAll(".place-item").forEach(item => {
+  item.addEventListener("click", e => {
+    if (e.target.closest("a")) return;
+    const marker = markersById[item.dataset.id];
+    map.flyTo(marker.getLatLng(), 15);
+    marker.openPopup();
+  });
+});
+
+// 4. Recherche « Autour de moi »
+document.getElementById("near-me").addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    alert("La géolocalisation n'est pas disponible sur ce navigateur.");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      document.getElementById("lat").value = pos.coords.latitude;
+      document.getElementById("lng").value = pos.coords.longitude;
+      document.getElementById("search-form").submit();
+    },
+    () => alert("Impossible d'obtenir votre position.")
+  );
+});
+
+// 5. Si une recherche géographique est active : afficher la position et le rayon
+const params = new URLSearchParams(window.location.search);
+const myLat = parseFloat(params.get("lat"));
+const myLng = parseFloat(params.get("lng"));
+if (!isNaN(myLat) && !isNaN(myLng)) {
+  const radiusKm = parseFloat(params.get("radius") || 10);
+  const circle = L.circle([myLat, myLng], { radius: radiusKm * 1000 }).addTo(map);
+  L.circleMarker([myLat, myLng], { radius: 8, color: "red" })
+    .addTo(map).bindPopup("Vous êtes ici");
+  map.fitBounds(circle.getBounds());
+}
+</script>
+{% endblock %}
