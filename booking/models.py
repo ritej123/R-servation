@@ -29,7 +29,7 @@ class Booking(models.Model):
         return f"{self.place} - {self.start:%d/%m/%Y %H:%M}"
 
     def clean(self):
-        if self.start and self.end:
+        if self.place_id and self.start and self.end:
             if self.end <= self.start:
                 raise ValidationError("La fin doit être après le début.")
             overlap = Booking.objects.filter(

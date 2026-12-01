@@ -1,24 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Lieux{% endblock %}
+{% block title %}Trouver un lieu{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  #map { height: 500px; border-radius: .5rem; }
-  .place-item { cursor: pointer; }
+  #map { height: min(68vh, 680px); min-height: 420px; }
+  @media (max-width: 991.98px) { #map { height: 420px; min-height: 0; } }
 </style>
 {% endblock %}
 
 {% block content %}
-<h1 class="mb-4">Nos lieux</h1>
-
-<form method="get" id="search-form" class="row g-2 mb-4">
-  <div class="col-md-4">
-    <input type="text" name="q" value="{{ request.GET.q }}"
-           class="form-control" placeholder="Nom, ville ou adresse">
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <p class="text-uppercase small fw-semibold text-primary mb-1">À découvrir</p>
+    <h1 class="page-heading mb-1">Trouvez votre prochain lieu</h1>
+    <p class="text-secondary mb-0">Recherchez et réservez facilement près de vous.</p>
   </div>
-  <div class="col-md-3">
-    <select name="category" class="form-select">
+</div>
+
+<form method="get" id="search-form" class="surface-card p-3 p-lg-4 mb-4" aria-label="Filtres de recherche">
+  <div class="row g-3 align-items-end">
+  <div class="col-12 col-md-5">
+    <label for="place-query" class="form-label fw-semibold">Lieu ou destination</label>
+    <input type="text" name="q" value="{{ request.GET.q }}"
+           id="place-query" class="form-control" placeholder="Nom, ville ou adresse">
+  </div>
+  <div class="col-12 col-md-3">
+    <label for="place-category" class="form-label fw-semibold">Catégorie</label>
+    <select name="category" id="place-category" class="form-select">
       <option value="">Toutes les catégories</option>
       {% for c in categories %}
         <option value="{{ c.pk }}"
@@ -28,8 +37,9 @@
       {% endfor %}
     </select>
   </div>
-  <div class="col-md-2">
-    <select name="radius" class="form-select" title="Rayon (pour « Autour de moi »)">
+  <div class="col-6 col-md-2">
+    <label for="search-radius" class="form-label fw-semibold">Rayon</label>
+    <select name="radius" id="search-radius" class="form-select" title="Rayon (pour « Autour de moi »)">
       {% for r in radii %}
         <option value="{{ r }}"
           {% if request.GET.radius == r|stringformat:"d" %}selected{% endif %}>
@@ -40,37 +50,51 @@
   </div>
   <input type="hidden" name="lat" id="lat" value="{{ request.GET.lat }}">
   <input type="hidden" name="lng" id="lng" value="{{ request.GET.lng }}">
-  <div class="col-md-3 d-flex gap-2">
+  <div class="col-12 col-md-2 d-grid">
     <button type="submit" class="btn btn-primary">Rechercher</button>
+  </div>
+  <div class="col-12 d-flex flex-wrap align-items-center gap-2">
     <button type="button" id="near-me" class="btn btn-outline-secondary">📍 Autour de moi</button>
-    <a href="{% url 'place-list' %}" class="btn btn-link">Réinitialiser</a>
+    <a href="{% url 'place-list' %}" class="btn btn-link text-decoration-none">Effacer les filtres</a>
+  </div>
   </div>
 </form>
 
 <div class="row g-4">
   <div class="col-lg-5">
-    <div class="list-group">
+    <section class="surface-card overflow-hidden" aria-label="Résultats">
+      <div class="d-flex justify-content-between align-items-center px-3 px-lg-4 py-3 border-bottom">
+        <h2 class="h6 fw-bold mb-0">Lieux disponibles</h2>
+        <span class="small text-secondary">Cliquez sur un lieu pour le voir sur la carte</span>
+      </div>
+      <div class="list-group list-group-flush">
       {% for place in places %}
-      <div class="list-group-item list-group-item-action place-item" data-id="{{ place.pk }}">
+      <div class="list-group-item list-group-item-action place-item" data-id="{{ place.pk }}" tabindex="0">
         <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <span class="badge bg-secondary mb-1">{{ place.category }}</span>
-            <h6 class="mb-1">{{ place.name }}</h6>
-            <small class="text-muted">{{ place.address }}, {{ place.city }}</small>
+          <div class="me-2">
+            <span class="badge bg-primary-subtle text-primary-emphasis mb-2">{{ place.category }}</span>
+            <h3 class="place-name mb-1">{{ place.name }}</h3>
+            <div class="place-meta">{{ place.address }}, {{ place.city }}</div>
             {% if place.distance %}
-              <br><small class="text-primary">À {{ place.distance|floatformat:1 }} km</small>
+              <div class="small text-primary mt-1">À {{ place.distance|floatformat:1 }} km</div>
             {% endif %}
           </div>
-          <a href="{% url 'place-detail' place.pk %}" class="btn btn-sm btn-outline-primary">Détails</a>
+          <a href="{% url 'place-detail' place.pk %}" class="btn btn-sm btn-outline-primary flex-shrink-0">Voir le lieu</a>
         </div>
       </div>
       {% empty %}
-      <p class="text-muted">Aucun lieu ne correspond à votre recherche.</p>
+      <div class="p-4 text-center">
+        <p class="fw-semibold mb-1">Aucun lieu trouvé</p>
+        <p class="text-secondary small mb-0">Essayez de modifier votre recherche ou d'effacer les filtres.</p>
+      </div>
       {% endfor %}
-    </div>
+      </div>
+    </section>
   </div>
   <div class="col-lg-7">
-    <div id="map"></div>
+    <div class="map-frame">
+      <div id="map" aria-label="Carte des lieux"></div>
+    </div>
   </div>
 </div>
 {% endblock %}
@@ -105,11 +129,19 @@ if (places.length) {
 
 // 3. Clic sur un élément de la liste : zoom + popup
 document.querySelectorAll(".place-item").forEach(item => {
-  item.addEventListener("click", e => {
+  const focusMarker = e => {
     if (e.target.closest("a")) return;
     const marker = markersById[item.dataset.id];
+    if (!marker) return;
     map.flyTo(marker.getLatLng(), 15);
     marker.openPopup();
+  };
+  item.addEventListener("click", focusMarker);
+  item.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      focusMarker(e);
+    }
   });
 });
 

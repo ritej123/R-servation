@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Mes réservations{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Mes réservations</h1>
+
+<h2 class="h5">À venir</h2>
+{% if upcoming %}
+<div class="table-responsive mb-5">
+  <table class="table align-middle">
+    <thead>
+      <tr><th>Lieu</th><th>Date</th><th>Horaire</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for b in upcoming %}
+      <tr>
+        <td>
+          <a href="{% url 'place-detail' b.place.pk %}">{{ b.place.name }}</a><br>
+          <small class="text-muted">{{ b.place.city }}</small>
+        </td>
+        <td>{{ b.start|date:"l d/m/Y" }}</td>
+        <td>{{ b.start|time:"H:i" }} – {{ b.end|time:"H:i" }}</td>
+        <td class="text-end">
+          <form method="post" action="{% url 'my-bookings-cancel' b.pk %}"
+                onsubmit="return confirm('Annuler cette réservation ?');">
+            {% csrf_token %}
+            <button class="btn btn-outline-danger btn-sm">Annuler</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-muted mb-5">
+  Aucune réservation à venir. <a href="{% url 'place-list' %}">Trouver un lieu</a>
+</p>
+{% endif %}
+
+<h2 class="h5">Historique</h2>
+{% if history %}
+<ul class="list-group mb-5">
+  {% for b in history %}
+  <li class="list-group-item d-flex justify-content-between align-items-center">
+    <span>
+      <a href="{% url 'place-detail' b.place.pk %}">{{ b.place.name }}</a>
+      <small class="text-muted ms-2">{{ b.start|date:"d/m/Y" }}, {{ b.start|time:"H:i" }} – {{ b.end|time:"H:i" }}</small>
+    </span>
+    {% if b.status == "cancelled" %}
+      <span class="badge bg-secondary">Annulée</span>
+    {% else %}
+      <span class="badge bg-success">Passée</span>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="text-muted mb-5">Aucun historique.</p>
+{% endif %}
+
+{% if is_owner %}
+<h2 class="h5">Réservations reçues sur mes lieux</h2>
+{% if received %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead>
+      <tr><th>Lieu</th><th>Client</th><th>Date</th><th>Horaire</th></tr>
+    </thead>
+    <tbody>
+      {% for b in received %}
+      <tr>
+        <td>{{ b.place.name }}</td>
+        <td>{{ b.user.username }}</td>
+        <td>{{ b.start|date:"l d/m/Y" }}</td>
+        <td>{{ b.start|time:"H:i" }} – {{ b.end|time:"H:i" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-muted">Aucune réservation à venir sur vos lieux.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

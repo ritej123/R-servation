@@ -1,7 +1,7 @@
 from math import asin, cos, radians, sin, sqrt
 
 from django.contrib.auth.forms import UserCreationForm
-from django.db.models import Q
+from django.db.models import Avg, Count, Q
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView
 
@@ -16,12 +16,17 @@ def haversine_km(lat1, lon1, lat2, lon2):
 
 
 class PlaceListView(ListView):
+    """UI : liste, filtre les lieux et fournit leurs données pour la carte."""
+
     model = Place
     template_name = "places/place_list.html"
     context_object_name = "places"
 
     def get_queryset(self):
-        qs = Place.objects.select_related("category")
+        # annotate : moyenne et nombre d'avis de chaque lieu (pour l'affichage)
+        qs = Place.objects.select_related("category").annotate(
+            avg_rating=Avg("reviews__rating"), review_count=Count("reviews")
+        )
         q = self.request.GET.get("q", "").strip()
         category = self.request.GET.get("category", "")
 
@@ -67,12 +72,30 @@ class PlaceListView(ListView):
 
 
 class PlaceDetailView(DetailView):
+    """UI : affiche la fiche du lieu, son calendrier et les avis."""
+
     model = Place
     template_name = "places/place_detail.html"
     context_object_name = "place"
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        reviews = self.object.reviews.select_related("user")
+        stats = reviews.aggregate(avg=Avg("rating"), count=Count("id"))
+        user = self.request.user
+
+        ctx["reviews"] = reviews
+        ctx["average"] = round(stats["avg"] or 0, 1)
+        ctx["review_count"] = stats["count"]
+        ctx["my_review"] = (
+            reviews.filter(user=user).first() if user.is_authenticated else None
+        )
+        return ctx
+
 
 class SignUpView(CreateView):
+    """UI : affiche le formulaire de création de compte puis redirige vers la connexion."""
+
     form_class = UserCreationForm
     template_name = "registration/signup.html"
     success_url = reverse_lazy("login")
