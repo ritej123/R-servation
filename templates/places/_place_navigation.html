@@ -1,0 +1,17 @@
+<nav class="place-subnav mb-4" aria-label="Navigation du lieu">
+  <a href="{% url 'place-detail' place.pk %}"
+     class="place-subnav-link{% if active_section == 'overview' %} active{% endif %}"
+     {% if active_section == "overview" %}aria-current="page"{% endif %}>
+    <span class="place-subnav-index">01</span><span>Aperçu</span>
+  </a>
+  <a href="{% url 'place-booking' place.pk %}"
+     class="place-subnav-link{% if active_section == 'booking' %} active{% endif %}"
+     {% if active_section == "booking" %}aria-current="page"{% endif %}>
+    <span class="place-subnav-index">02</span><span>Réservation</span>
+  </a>
+  <a href="{% url 'place-reviews' place.pk %}"
+     class="place-subnav-link{% if active_section == 'reviews' %} active{% endif %}"
+     {% if active_section == "reviews" %}aria-current="page"{% endif %}>
+    <span class="place-subnav-index">03</span><span>Avis <span class="place-subnav-count">{{ review_count }}</span></span>
+  </a>
+</nav>

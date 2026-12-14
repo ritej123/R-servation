@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load l10n static %}
+{% block title %}Avis sur {{ place.name }} · Réservations{% endblock %}
+
+{% block content %}
+<a href="{% url 'place-detail' place.pk %}" class="back-link mb-3">← Retour à la fiche du lieu</a>
+
+<header class="place-page-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+  <div>
+    <p class="section-kicker mb-1">La communauté</p>
+    <h1 class="page-heading h2 mb-2">Avis sur {{ place.name }}</h1>
+    <p class="text-secondary mb-0">{{ place.city }} · Partagez votre expérience avec les prochains visiteurs.</p>
+  </div>
+  <a href="{% url 'place-booking' place.pk %}" class="btn btn-primary">Réserver ce lieu <span aria-hidden="true">→</span></a>
+</header>
+
+{% include "places/_place_navigation.html" %}
+
+<section class="reviews-panel reviews-page-panel mb-5" id="reviews"
+         data-review-url="{% url 'review-save' place.pk %}"
+         data-delete-url="{% url 'review-delete' place.pk %}"
+         data-login-url="{% url 'login' %}"
+         data-csrf="{{ csrf_token }}">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <p class="section-kicker mb-1">Retours vérifiés par la communauté</p>
+      <h2 class="h3 section-heading mb-0">Expériences partagées</h2>
+    </div>
+    <div class="rating-summary d-flex align-items-center gap-2">
+      <span class="stars" id="avg-stars" style="--rating: {{ average|unlocalize }}"></span>
+      <strong id="avg-value">{% if review_count %}{{ average|floatformat:1 }}{% else %}–{% endif %}</strong>
+      <span class="small text-secondary">(<span id="review-count">{{ review_count }}</span> avis)</span>
+    </div>
+  </div>
+
+  {% if user.is_authenticated %}
+    <form id="review-form" class="review-form mb-4"
+          data-rating="{{ my_review.rating|default:0 }}" data-user-id="{{ user.id }}">
+      <h3 class="h6 section-heading" id="review-title">{% if my_review %}Modifier votre avis{% else %}Partagez votre expérience{% endif %}</h3>
+      <div class="mb-2" role="group" aria-label="Note de 1 à 5">
+        {% for i in "12345" %}
+          <button type="button" class="star-btn" data-value="{{ i }}" aria-label="{{ i }} sur 5">★</button>
+        {% endfor %}
+      </div>
+      <textarea id="review-comment" class="form-control mb-2" rows="3" maxlength="1000"
+                placeholder="Qu'avez-vous pensé de ce lieu ? (facultatif)">{{ my_review.comment }}</textarea>
+      <div>
+        <button type="submit" id="review-submit" class="btn btn-primary btn-sm" disabled>
+          {% if my_review %}Mettre à jour mon avis{% else %}Publier mon avis{% endif %}
+        </button>
+        <button type="button" id="review-delete" class="btn btn-outline-danger btn-sm ms-2"{% if not my_review %} hidden{% endif %}>
+          Supprimer mon avis
+        </button>
+      </div>
+      <div id="review-feedback" class="small mt-2" role="status" aria-live="polite"></div>
+    </form>
+  {% else %}
+    <div class="login-hint mb-4">
+      <span>Vous avez déjà visité ce lieu ? Connectez-vous pour partager votre avis.</span>
+      <a href="{% url 'login' %}?next={{ request.path }}">Connexion →</a>
+    </div>
+  {% endif %}
+
+  <div id="review-list" class="review-list">
+    {% for review in reviews %}
+      <article class="review-item" data-user-id="{{ review.user_id }}">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="review-avatar" aria-hidden="true">{{ review.user.username|first|upper }}</span>
+          <strong>{{ review.user.username }}</strong>
+          <span class="stars" style="--rating: {{ review.rating }}"></span>
+          <small class="text-secondary">{{ review.created_at|date:"d/m/Y" }}</small>
+        </div>
+        {% if review.comment %}<p class="mb-0 mt-2">{{ review.comment|linebreaksbr }}</p>{% endif %}
+      </article>
+    {% empty %}
+      <div class="empty-state py-4" id="no-reviews">
+        <span class="empty-state-icon" aria-hidden="true">★</span>
+        <h3 class="h5 section-heading">Pas encore d'avis</h3>
+        <p class="text-secondary mb-0">Soyez le premier à partager votre expérience sur ce lieu.</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/reviews.js' %}?v=20261214-3"></script>
+{% endblock %}

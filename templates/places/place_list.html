@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load l10n static %}
 {% block title %}Trouver un lieu{% endblock %}
 
 {% block extra_css %}
@@ -10,15 +11,25 @@
 {% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
-  <div>
-    <p class="text-uppercase small fw-semibold text-primary mb-1">À découvrir</p>
-    <h1 class="page-heading mb-1">Trouvez votre prochain lieu</h1>
-    <p class="text-secondary mb-0">Recherchez et réservez facilement près de vous.</p>
+<section class="hero-panel p-4 p-lg-5 mb-4">
+  <div class="row align-items-center g-4 position-relative" style="z-index: 1">
+    <div class="col-lg-8">
+      <p class="hero-kicker mb-3">Votre prochaine expérience commence ici</p>
+      <h1 class="hero-title mb-3">Les bons lieux.<br>Au bon moment.</h1>
+      <p class="hero-copy mb-4">Explorez les espaces autour de vous, comparez les avis et réservez votre créneau en quelques secondes.</p>
+      <a href="#discovery-search" class="btn btn-light fw-semibold px-4">Explorer les lieux <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="col-lg-4 d-none d-lg-flex justify-content-lg-end">
+      <div class="hero-feature-stack">
+        <div class="hero-feature"><span class="hero-feature-icon">⌖</span><span>Carte interactive</span></div>
+        <div class="hero-feature"><span class="hero-feature-icon">↻</span><span>Disponibilités en direct</span></div>
+        <div class="hero-feature"><span class="hero-feature-icon">♡</span><span>Vos favoris, partout</span></div>
+      </div>
+    </div>
   </div>
-</div>
+</section>
 
-<form method="get" id="search-form" class="surface-card p-3 p-lg-4 mb-4" aria-label="Filtres de recherche">
+<form method="get" id="search-form" class="surface-card p-3 p-lg-4 mb-4 discovery-search" aria-label="Filtres de recherche">
   <div class="row g-3 align-items-end">
   <div class="col-12 col-md-5">
     <label for="place-query" class="form-label fw-semibold">Lieu ou destination</label>
@@ -60,6 +71,19 @@
   </div>
 </form>
 
+<div class="discovery-toolbar d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+  <p class="small text-secondary mb-0" id="results-count" role="status" aria-live="polite"></p>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <button type="button" class="btn btn-sm btn-outline-primary favorite-filter" id="favorites-filter"
+            aria-pressed="false">♡ Mes favoris <span id="favorite-count">0</span></button>
+    <label for="place-sort" class="small fw-semibold mb-0">Trier par</label>
+    <select id="place-sort" class="form-select form-select-sm sort-select" aria-label="Trier les lieux">
+      <option value="name">Nom</option>
+      <option value="rating">Meilleures notes</option>
+    </select>
+  </div>
+</div>
+
 <div class="row g-4">
   <div class="col-lg-5">
     <section class="surface-card overflow-hidden" aria-label="Résultats">
@@ -69,25 +93,36 @@
       </div>
       <div class="list-group list-group-flush">
       {% for place in places %}
-      <div class="list-group-item list-group-item-action place-item" data-id="{{ place.pk }}" tabindex="0">
-        <div class="d-flex justify-content-between align-items-start">
+      <div class="list-group-item list-group-item-action place-item"
+           data-id="{{ place.pk }}" data-category="{{ place.category_id }}"
+           data-rating="{{ place.avg_rating|default_if_none:'0'|unlocalize }}"
+           data-name="{{ place.name }}" tabindex="0">
+        <div class="d-flex justify-content-between align-items-start gap-2">
           <div class="me-2">
             <span class="badge bg-primary-subtle text-primary-emphasis mb-2">{{ place.category }}</span>
             <h3 class="place-name mb-1">{{ place.name }}</h3>
             <div class="place-meta">{{ place.address }}, {{ place.city }}</div>
+            <div class="place-rating mt-2" aria-label="{% if place.avg_rating %}Note de {{ place.avg_rating|floatformat:1 }} sur 5, {{ place.review_count }} avis{% else %}Pas encore d'avis{% endif %}">
+              {% if place.avg_rating %}<span aria-hidden="true">★</span> {{ place.avg_rating|floatformat:1 }} <span class="text-secondary">({{ place.review_count }})</span>{% else %}<span class="text-secondary">Nouveau · pas encore d'avis</span>{% endif %}
+            </div>
             {% if place.distance %}
               <div class="small text-primary mt-1">À {{ place.distance|floatformat:1 }} km</div>
             {% endif %}
           </div>
-          <a href="{% url 'place-detail' place.pk %}" class="btn btn-sm btn-outline-primary flex-shrink-0">Voir le lieu</a>
+          <div class="d-flex flex-column align-items-end gap-2 flex-shrink-0">
+            <button type="button" class="favorite-toggle" data-place-favorite
+                    data-place-id="{{ place.pk }}" data-place-name="{{ place.name }}"
+                    aria-pressed="false" aria-label="Ajouter {{ place.name }} aux favoris" title="Ajouter aux favoris">♡</button>
+            <a href="{% url 'place-detail' place.pk %}" class="btn btn-sm btn-outline-primary">Fiche</a>
+            <a href="{% url 'place-booking' place.pk %}" class="btn btn-sm btn-primary">Réserver</a>
+          </div>
         </div>
       </div>
-      {% empty %}
-      <div class="p-4 text-center">
-        <p class="fw-semibold mb-1">Aucun lieu trouvé</p>
-        <p class="text-secondary small mb-0">Essayez de modifier votre recherche ou d'effacer les filtres.</p>
-      </div>
       {% endfor %}
+      </div>
+      <div class="p-4 text-center{% if places %} d-none{% endif %}" id="live-empty-state">
+        <p class="fw-semibold mb-1">Aucun lieu ne correspond</p>
+        <p class="text-secondary small mb-0">Modifiez vos filtres ou désactivez « Mes favoris ».</p>
       </div>
     </section>
   </div>
@@ -102,6 +137,7 @@
 {% block extra_js %}
 {{ places_json|json_script:"places-data" }}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'js/discovery.js' %}?v=20261214-2"></script>
 <script>
 const places = JSON.parse(document.getElementById("places-data").textContent);
 
@@ -123,6 +159,8 @@ places.forEach(p => {
     `<strong>${esc(p.name)}</strong><br>${esc(p.category)}<br><a href="${p.url}">Voir le lieu</a>`
   );
 });
+window.placeMap = map;
+window.placeMarkers = markersById;
 if (places.length) {
   map.fitBounds(L.featureGroup(Object.values(markersById)).getBounds().pad(0.2));
 }

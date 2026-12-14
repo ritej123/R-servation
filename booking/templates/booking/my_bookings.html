@@ -1,86 +1,176 @@
 {% extends "base.html" %}
-{% block title %}Mes réservations{% endblock %}
+{% block title %}Mes réservations · Réservations{% endblock %}
 
 {% block content %}
-<h1 class="mb-4">Mes réservations</h1>
+<section class="hero-panel dashboard-hero p-4 p-lg-5 mb-4">
+  <div class="row align-items-end g-3 position-relative" style="z-index: 1">
+    <div class="col-lg-8">
+      <p class="hero-kicker mb-2">Votre espace personnel</p>
+      <h1 class="hero-title mb-2">Bonjour {{ user.username }}.</h1>
+      <p class="hero-copy mb-0">Retrouvez vos prochains rendez-vous, gérez vos créneaux et gardez le fil de vos expériences.</p>
+    </div>
+    <div class="col-lg-4 d-lg-flex justify-content-lg-end">
+      <a href="{% url 'place-list' %}" class="btn btn-light fw-semibold">Découvrir des lieux <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
 
-<h2 class="h5">À venir</h2>
-{% if upcoming %}
-<div class="table-responsive mb-5">
-  <table class="table align-middle">
-    <thead>
-      <tr><th>Lieu</th><th>Date</th><th>Horaire</th><th></th></tr>
-    </thead>
-    <tbody>
-      {% for b in upcoming %}
-      <tr>
-        <td>
-          <a href="{% url 'place-detail' b.place.pk %}">{{ b.place.name }}</a><br>
-          <small class="text-muted">{{ b.place.city }}</small>
-        </td>
-        <td>{{ b.start|date:"l d/m/Y" }}</td>
-        <td>{{ b.start|time:"H:i" }} – {{ b.end|time:"H:i" }}</td>
-        <td class="text-end">
-          <form method="post" action="{% url 'my-bookings-cancel' b.pk %}"
-                onsubmit="return confirm('Annuler cette réservation ?');">
-            {% csrf_token %}
-            <button class="btn btn-outline-danger btn-sm">Annuler</button>
-          </form>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="row g-3 mb-5">
+  <div class="col-6 col-lg-4">
+    <div class="metric-card h-100">
+      <span class="metric-value">{{ upcoming|length }}</span>
+      <span class="metric-label">Réservation{{ upcoming|length|pluralize }} à venir</span>
+    </div>
+  </div>
+  <div class="col-6 col-lg-4">
+    <div class="metric-card h-100">
+      <span class="metric-value">{{ history|length }}</span>
+      <span class="metric-label">Dans votre historique</span>
+    </div>
+  </div>
+  {% if is_owner %}
+    <div class="col-12 col-lg-4">
+      <div class="metric-card h-100">
+        <span class="metric-value">{{ received|length }}</span>
+        <span class="metric-label">Réservation{{ received|length|pluralize }} reçue{{ received|length|pluralize }} sur vos lieux</span>
+      </div>
+    </div>
+  {% endif %}
 </div>
-{% else %}
-<p class="text-muted mb-5">
-  Aucune réservation à venir. <a href="{% url 'place-list' %}">Trouver un lieu</a>
-</p>
-{% endif %}
 
-<h2 class="h5">Historique</h2>
-{% if history %}
-<ul class="list-group mb-5">
-  {% for b in history %}
-  <li class="list-group-item d-flex justify-content-between align-items-center">
-    <span>
-      <a href="{% url 'place-detail' b.place.pk %}">{{ b.place.name }}</a>
-      <small class="text-muted ms-2">{{ b.start|date:"d/m/Y" }}, {{ b.start|time:"H:i" }} – {{ b.end|time:"H:i" }}</small>
-    </span>
-    {% if b.status == "cancelled" %}
-      <span class="badge bg-secondary">Annulée</span>
-    {% else %}
-      <span class="badge bg-success">Passée</span>
-    {% endif %}
-  </li>
-  {% endfor %}
-</ul>
-{% else %}
-<p class="text-muted mb-5">Aucun historique.</p>
-{% endif %}
+<section class="mb-5" id="upcoming-bookings">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+      <p class="section-kicker mb-1">À ne pas manquer</p>
+      <h2 class="h3 section-heading mb-0">Prochains rendez-vous</h2>
+    </div>
+    <span class="small text-secondary">Mis à jour entre vos pages ouvertes</span>
+  </div>
+  {% if upcoming %}
+    <div class="row g-3">
+      {% for b in upcoming %}
+        <div class="col-12 col-xl-6">
+          <article class="booking-card h-100">
+            <div class="d-flex gap-3">
+              <div class="booking-date-chip">
+                <strong>{{ b.start|date:"d" }}</strong>
+                <span>{{ b.start|date:"M" }}</span>
+              </div>
+              <div class="flex-grow-1 min-w-0">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                  <div>
+                    <a href="{% url 'place-booking' b.place.pk %}" class="booking-place-link">{{ b.place.name }}</a>
+                    <p class="small text-secondary mb-2">{{ b.place.city }}</p>
+                  </div>
+                  <span class="status-pill status-confirmed">Confirmée</span>
+                </div>
+                <p class="booking-time mb-3">
+                  <span aria-hidden="true">◷</span>
+                  {{ b.start|date:"l d F Y" }} · {{ b.start|time:"H:i" }} – {{ b.end|time:"H:i" }}
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                  <a href="{% url 'place-booking' b.place.pk %}" class="btn btn-sm btn-primary">Voir le calendrier</a>
+                  <form method="post" action="{% url 'my-bookings-cancel' b.pk %}"
+                        onsubmit="return confirm('Annuler cette réservation ?');">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-danger">Annuler</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state-icon" aria-hidden="true">◷</span>
+      <h3 class="h5 section-heading">Votre agenda est libre</h3>
+      <p class="text-secondary mb-3">Trouvez un espace qui vous plaît et réservez votre prochain créneau.</p>
+      <a href="{% url 'place-list' %}" class="btn btn-primary">Explorer les lieux</a>
+    </div>
+  {% endif %}
+</section>
+
+<section class="mb-5" id="booking-history">
+  <div class="d-flex justify-content-between align-items-end gap-2 mb-3">
+    <div>
+      <p class="section-kicker mb-1">Vos expériences</p>
+      <h2 class="h3 section-heading mb-0">Historique</h2>
+    </div>
+  </div>
+  {% if history %}
+    <div class="surface-card overflow-hidden">
+      <div class="table-responsive">
+        <table class="table booking-table align-middle mb-0">
+          <thead><tr><th class="ps-4">Lieu</th><th>Date et horaire</th><th>État</th><th></th></tr></thead>
+          <tbody>
+            {% for b in history %}
+              <tr>
+                <td class="ps-4">
+                  <a href="{% url 'place-detail' b.place.pk %}" class="booking-place-link">{{ b.place.name }}</a>
+                  <span class="d-block small text-secondary">{{ b.place.city }}</span>
+                </td>
+                <td>{{ b.start|date:"d/m/Y" }} · {{ b.start|time:"H:i" }} – {{ b.end|time:"H:i" }}</td>
+                <td>
+                  {% if b.status == "cancelled" %}
+                    <span class="status-pill status-cancelled">Annulée</span>
+                  {% else %}
+                    <span class="status-pill status-past">Terminée</span>
+                  {% endif %}
+                </td>
+                <td class="text-end pe-4"><a href="{% url 'place-reviews' b.place.pk %}" class="small">Laisser un avis →</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-state py-4">
+      <p class="text-secondary mb-0">Votre historique apparaîtra ici après vos premières réservations.</p>
+    </div>
+  {% endif %}
+</section>
 
 {% if is_owner %}
-<h2 class="h5">Réservations reçues sur mes lieux</h2>
-{% if received %}
-<div class="table-responsive">
-  <table class="table align-middle">
-    <thead>
-      <tr><th>Lieu</th><th>Client</th><th>Date</th><th>Horaire</th></tr>
-    </thead>
-    <tbody>
-      {% for b in received %}
-      <tr>
-        <td>{{ b.place.name }}</td>
-        <td>{{ b.user.username }}</td>
-        <td>{{ b.start|date:"l d/m/Y" }}</td>
-        <td>{{ b.start|time:"H:i" }} – {{ b.end|time:"H:i" }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% else %}
-<p class="text-muted">Aucune réservation à venir sur vos lieux.</p>
+  <section class="mb-5" id="received-bookings">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+      <div>
+        <p class="section-kicker mb-1">Votre activité</p>
+        <h2 class="h3 section-heading mb-0">Réservations reçues</h2>
+      </div>
+      <span class="small text-secondary">Sur les lieux que vous gérez</span>
+    </div>
+    {% if received %}
+      <div class="surface-card overflow-hidden">
+        <div class="table-responsive">
+          <table class="table booking-table align-middle mb-0">
+            <thead><tr><th class="ps-4">Lieu</th><th>Client</th><th>Date</th><th>Horaire</th></tr></thead>
+            <tbody>
+              {% for b in received %}
+                <tr>
+                  <td class="ps-4"><a href="{% url 'place-booking' b.place.pk %}" class="booking-place-link">{{ b.place.name }}</a></td>
+                  <td><span class="review-avatar review-avatar-small">{{ b.user.username|first|upper }}</span> {{ b.user.username }}</td>
+                  <td>{{ b.start|date:"l d F Y" }}</td>
+                  <td>{{ b.start|time:"H:i" }} – {{ b.end|time:"H:i" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state py-4"><p class="text-secondary mb-0">Aucune réservation à venir sur vos lieux.</p></div>
+    {% endif %}
+  </section>
 {% endif %}
-{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+window.reservationSync.subscribe(update => {
+  if (update.source !== window.reservationSync.instanceId) window.location.reload();
+});
+</script>
 {% endblock %}

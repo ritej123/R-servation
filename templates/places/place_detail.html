@@ -1,134 +1,112 @@
 {% extends "base.html" %}
 {% load l10n static %}
-{% block title %}{{ place.name }}{% endblock %}
+{% block title %}{{ place.name }} · Réservations{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
-  #map { height: 350px; border-radius: .5rem; }
-  .fc-event { cursor: pointer; }
-</style>
 {% endblock %}
 
 {% block content %}
-<a href="{% url 'place-list' %}" class="btn btn-link px-0 mb-3">← Retour aux lieux</a>
+<a href="{% url 'place-list' %}" class="back-link mb-3">← Retour à l'exploration</a>
 
-<div class="row g-4">
-  <div class="col-lg-6">
-    {% if place.image %}
-      <img src="{{ place.image.url }}" class="img-fluid rounded mb-3" alt="{{ place.name }}">
-    {% endif %}
-    <span class="badge bg-secondary">{{ place.category }}</span>
-    <h1 class="mt-2">{{ place.name }}</h1>
-    <p class="text-muted">{{ place.address }}, {{ place.city }}</p>
-    {{ place.description|linebreaks }}
-    <ul class="list-unstyled">
-      <li>🕒 Ouvert de {{ place.opening_time|time:"H:i" }} à {{ place.closing_time|time:"H:i" }}</li>
-      <li>⏱ Créneaux de {{ place.slot_duration }} minutes</li>
-    </ul>
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <section class="detail-cover">
+      {% if place.image %}<img src="{{ place.image.url }}" alt="{{ place.name }}">{% endif %}
+      <div class="detail-cover-content">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+          <div>
+            <span class="badge rounded-pill bg-white text-dark mb-3">{{ place.category }}</span>
+            <h1 class="mb-2">{{ place.name }}</h1>
+            <p class="mb-2"><span aria-hidden="true">⌖</span> {{ place.address }}, {{ place.city }}</p>
+            <div class="d-flex align-items-center gap-2">
+              <span class="stars" aria-label="{% if review_count %}Note de {{ average|floatformat:1 }} sur 5{% else %}Pas encore d'avis{% endif %}"
+                    style="--rating: {{ average|unlocalize }}"></span>
+              <span class="fw-semibold">{% if review_count %}{{ average|floatformat:1 }}{% else %}Nouveau{% endif %}</span>
+              <span class="small text-white-50">({{ review_count }} avis)</span>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="favorite-toggle favorite-toggle-large"
+                    data-place-favorite data-place-id="{{ place.pk }}" data-place-name="{{ place.name }}"
+                    aria-pressed="false" aria-label="Ajouter {{ place.name }} aux favoris" title="Ajouter aux favoris">♡</button>
+            <button type="button" class="detail-action-button" id="share-place"
+                    data-share-url="{{ request.build_absolute_uri }}" aria-label="Partager ce lieu" title="Partager">↗</button>
+          </div>
+        </div>
+        <p id="share-feedback" class="small mt-2 mb-0" role="status" aria-live="polite"></p>
+      </div>
+    </section>
   </div>
-  <div class="col-lg-6">
-    <div id="map"
-         data-lat="{{ place.latitude|unlocalize }}"
-         data-lng="{{ place.longitude|unlocalize }}"></div>
+  <div class="col-lg-5">
+    <section class="detail-map-card h-100" aria-label="Localisation du lieu">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <p class="section-kicker mb-1">Comment venir</p>
+          <h2 class="h5 section-heading mb-0">Localisation</h2>
+        </div>
+        <span class="map-pin-badge" aria-hidden="true">⌖</span>
+      </div>
+      <div id="map" class="detail-map"
+           data-lat="{{ place.latitude|unlocalize }}"
+           data-lng="{{ place.longitude|unlocalize }}"
+           aria-label="Carte de {{ place.name }}"></div>
+      <p class="small text-secondary mt-3 mb-0">{{ place.address }}, {{ place.city }}</p>
+    </section>
   </div>
 </div>
 
-<!-- RÉSERVATION -->
-<section class="mt-5" id="booking">
-  <h2 class="h4 mb-3">Réserver un créneau</h2>
+{% include "places/_place_navigation.html" %}
 
-  <div class="d-flex flex-wrap gap-3 mb-3 small">
-    <span><span class="badge" style="background:#198754">&nbsp;&nbsp;</span> Libre</span>
-    <span><span class="badge" style="background:#0d6efd">&nbsp;&nbsp;</span> Ma réservation (cliquez pour annuler)</span>
-    <span><span class="badge" style="background:#adb5bd">&nbsp;&nbsp;</span> Réservé</span>
-  </div>
-
-  {% if not user.is_authenticated %}
-    <div class="alert alert-info">
-      <a href="{% url 'login' %}?next={{ request.path }}">Connectez-vous</a> pour réserver un créneau.
-    </div>
-  {% endif %}
-
-  <div id="booking-message" role="status"></div>
-
-  <div id="calendar"
-       data-events-url="{% url 'booking-events' place.pk %}"
-       data-book-url="{% url 'booking-book' place.pk %}"
-       data-cancel-url="{% url 'booking-cancel' 0 %}"
-       data-login-url="{% url 'login' %}"
-       data-csrf="{{ csrf_token }}"
-       data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}"
-       data-open="{{ place.opening_time|time:'H:i:s' }}"
-       data-close="{{ place.closing_time|time:'H:i:s' }}"
-       data-slot-minutes="{{ place.slot_duration }}"></div>
-</section>
-
-<!-- AVIS -->
-<section class="mt-5 mb-5" id="reviews"
-         data-review-url="{% url 'review-save' place.pk %}"
-         data-delete-url="{% url 'review-delete' place.pk %}"
-         data-login-url="{% url 'login' %}"
-         data-csrf="{{ csrf_token }}">
-  <h2 class="h4 mb-3">Avis</h2>
-
-  <div class="d-flex align-items-center gap-2 mb-4">
-    <span class="stars" id="avg-stars" style="--rating: {{ average|unlocalize }}"></span>
-    <strong id="avg-value">{% if review_count %}{{ average|floatformat:1 }}{% else %}–{% endif %}</strong>
-    <span class="text-muted">(<span id="review-count">{{ review_count }}</span> avis)</span>
-  </div>
-
-  {% if user.is_authenticated %}
-   <form id="review-form" class="card card-body mb-4"
-        data-rating="{{ my_review.rating|default:0 }}" data-user-id="{{ user.id }}">
-    <h3 class="h6" id="review-title">{% if my_review %}Modifier votre avis{% else %}Donner votre avis{% endif %}</h3>
-    <div class="mb-2" role="group" aria-label="Note de 1 à 5">
-      {% for i in "12345" %}
-        <button type="button" class="star-btn" data-value="{{ i }}" aria-label="{{ i }} sur 5">★</button>
-      {% endfor %}
-    </div>
-    <textarea id="review-comment" class="form-control mb-2" rows="3" maxlength="1000"
-              placeholder="Votre commentaire (facultatif)">{{ my_review.comment }}</textarea>
-    <div>
-      <button type="submit" id="review-submit" class="btn btn-primary btn-sm" disabled>
-        {% if my_review %}Mettre à jour{% else %}Publier{% endif %}
-      </button>
-      <button type="button" id="review-delete" class="btn btn-outline-danger btn-sm ms-2"{% if not my_review %} hidden{% endif %}>
-        Supprimer mon avis
-      </button>
-    </div>
-    <div id="review-feedback" class="small mt-2"></div>
-  </form>
-  {% else %}
-  <p><a href="{% url 'login' %}?next={{ request.path }}">Connectez-vous</a> pour laisser un avis.</p>
-  {% endif %}
-
-  <div id="review-list">
-    {% for review in reviews %}
-      <div class="border-bottom py-3 review-item" data-user-id="{{ review.user_id }}">
-        <div class="d-flex align-items-center gap-2">
-          <strong>{{ review.user.username }}</strong>
-          <span class="stars" style="--rating: {{ review.rating }}"></span>
-          <small class="text-muted">{{ review.created_at|date:"d/m/Y" }}</small>
+<div class="row g-4 mb-5">
+  <div class="col-lg-7">
+    <section class="detail-info-card h-100">
+      <p class="section-kicker mb-1">À propos</p>
+      <h2 class="h4 section-heading mb-3">Un espace fait pour vous</h2>
+      {% if place.description %}
+        <div class="place-description">{{ place.description|linebreaks }}</div>
+      {% else %}
+        <p class="text-secondary">Découvrez cet espace et choisissez le créneau qui vous convient.</p>
+      {% endif %}
+      <div class="row g-3 mt-2">
+        <div class="col-sm-6">
+          <div class="detail-fact">
+            <span class="detail-fact-icon" aria-hidden="true">◷</span>
+            <span><strong>Horaires d'ouverture</strong>{{ place.opening_time|time:"H:i" }} – {{ place.closing_time|time:"H:i" }}</span>
+          </div>
         </div>
-        {% if review.comment %}<p class="mb-0 mt-1">{{ review.comment|linebreaksbr }}</p>{% endif %}
+        <div class="col-sm-6">
+          <div class="detail-fact">
+            <span class="detail-fact-icon" aria-hidden="true">▦</span>
+            <span><strong>Durée d'un créneau</strong>{{ place.slot_duration }} minutes</span>
+          </div>
+        </div>
       </div>
-    {% empty %}
-      <p class="text-muted" id="no-reviews">Aucun avis pour le moment.</p>
-    {% endfor %}
+    </section>
   </div>
-</section>
+  <div class="col-lg-5 d-flex flex-column gap-3">
+    <aside class="booking-nudge flex-grow-1">
+      <span class="booking-nudge-icon" aria-hidden="true">✦</span>
+      <p class="section-kicker mb-1">Prêt à vous lancer ?</p>
+      <h2 class="h4 section-heading mb-2">Votre prochain créneau vous attend.</h2>
+      <p class="text-secondary small mb-3">Consultez les disponibilités et réservez en quelques clics.</p>
+      <a href="{% url 'place-booking' place.pk %}" class="btn btn-primary">Voir les créneaux <span aria-hidden="true">→</span></a>
+    </aside>
+    <a class="review-shortcut" href="{% url 'place-reviews' place.pk %}">
+      <span><strong>Lire les avis</strong><small>{{ review_count }} expérience{{ review_count|pluralize }} partagée{{ review_count|pluralize }}</small></span>
+      <span class="review-shortcut-rating">{% if review_count %}★ {{ average|floatformat:1 }}{% else %}♡{% endif %}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/fr.global.min.js"></script>
 <script>
 const mapEl = document.getElementById("map");
 const lat = parseFloat(mapEl.dataset.lat);
 const lng = parseFloat(mapEl.dataset.lng);
-
 const map = L.map("map").setView([lat, lng], 15);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
@@ -136,6 +114,5 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 L.marker([lat, lng]).addTo(map);
 </script>
-<script src="{% static 'js/booking.js' %}"></script>
-<script src="{% static 'js/reviews.js' %}"></script>
+<script src="{% static 'js/place-detail.js' %}?v=20261214-3"></script>
 {% endblock %}

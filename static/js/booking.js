@@ -68,6 +68,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!confirm(`Réserver ce créneau : ${when} ?`)) return;
         const { ok, status, data } = await post(el.dataset.bookUrl, { slot });
         if (status === 401) return goToLogin();
+        if (ok) {
+          window.reservationSync.publish({
+            type: "booking-created",
+            placeId: el.dataset.placeId,
+          });
+        }
         showMessage(
           ok ? "Réservation confirmée." : data.error || "Une erreur est survenue.",
           ok ? "success" : "danger"
@@ -76,6 +82,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!confirm(`Annuler votre réservation du ${when} ?`)) return;
         const url = el.dataset.cancelUrl.replace("/0/", `/${bookingId}/`);
         const { ok, data } = await post(url);
+        if (ok) {
+          window.reservationSync.publish({
+            type: "booking-cancelled",
+            placeId: el.dataset.placeId,
+          });
+        }
         showMessage(
           ok ? "Réservation annulée." : data.error || "Une erreur est survenue.",
           ok ? "success" : "danger"
@@ -85,9 +97,16 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      calendar.refetchEvents(); // met à jour le calendrier sans recharger la page
     },
   });
 
   calendar.render();
+  window.reservationSync.subscribe((update) => {
+    if (!update.placeId || String(update.placeId) === el.dataset.placeId) {
+      calendar.refetchEvents();
+    }
+  });
+  window.setInterval(() => {
+    if (document.visibilityState === "visible") calendar.refetchEvents();
+  }, 30000);
 });

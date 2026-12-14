@@ -6,16 +6,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Réservations{% endblock %}</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="{% static 'css/site.css' %}" rel="stylesheet">
-  <link href="{% static 'css/stars.css' %}" rel="stylesheet">
+  <link href="{% static 'css/site.css' %}?v=20261214-3" rel="stylesheet">
+  <link href="{% static 'css/stars.css' %}?v=20261214-3" rel="stylesheet">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark site-navbar">
+<nav class="navbar navbar-expand-lg navbar-dark site-navbar">
   <div class="container">
     <a class="navbar-brand" href="{% url 'place-list' %}">
       <span class="brand-mark" aria-hidden="true">R</span>
-      Réservations
+      <span>Réservations<span class="brand-dot">.</span></span>
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
             data-bs-target="#site-navigation" aria-controls="site-navigation"
@@ -24,16 +24,17 @@
     </button>
     <div class="collapse navbar-collapse" id="site-navigation">
       <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2 py-3 py-lg-0">
+        <a class="nav-link" href="{% url 'place-list' %}">Explorer</a>
       {% if user.is_authenticated %}
         <a class="nav-link" href="{% url 'my-bookings' %}">Mes réservations</a>
-        <span class="navbar-text px-lg-2">{{ user.username }}</span>
+        <span class="navbar-text user-chip">{{ user.username }}</span>
         <form method="post" action="{% url 'logout' %}" class="m-0">
           {% csrf_token %}
-          <button class="btn btn-outline-light btn-sm w-100">Déconnexion</button>
+          <button class="btn btn-navbar w-100">Déconnexion</button>
         </form>
       {% else %}
         <a class="nav-link" href="{% url 'login' %}">Connexion</a>
-        <a class="btn btn-primary btn-sm" href="{% url 'signup' %}">Créer un compte</a>
+        <a class="btn btn-nav-primary btn-sm" href="{% url 'signup' %}">Créer un compte</a>
       {% endif %}
       </div>
     </div>
@@ -41,10 +42,36 @@
 </nav>
 
 <main class="container py-4 py-lg-5">
+  {% if messages %}
+    <div class="site-flashes" aria-live="polite">
+      {% for message in messages %}
+        <div class="site-flash alert-{{ message.level_tag }}"
+             data-reservation-sync="{% if 'reservation-sync' in message.tags %}true{% else %}false{% endif %}">
+          <span>{{ message }}</span>
+          <button type="button" class="flash-dismiss" aria-label="Fermer">×</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
   {% block content %}{% endblock %}
 </main>
 
+<footer class="site-footer">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span><strong>Réservations<span class="brand-dot">.</span></strong> — Trouvez votre prochain créneau.</span>
+    <a href="{% url 'place-list' %}">Explorer les lieux <span aria-hidden="true">→</span></a>
+  </div>
+</footer>
+
+<script src="{% static 'js/place-favorites.js' %}?v=20261214-2"></script>
+<script src="{% static 'js/reservation-sync.js' %}?v=20261214-2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener("click", event => {
+  const dismiss = event.target.closest(".flash-dismiss");
+  if (dismiss) dismiss.closest(".site-flash").remove();
+});
+</script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

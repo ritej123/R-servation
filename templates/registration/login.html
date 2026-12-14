@@ -1,19 +1,30 @@
 {% extends "base.html" %}
-{% block title %}Connexion{% endblock %}
+{% block title %}Connexion · Réservations{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-7 col-lg-5">
-    <div class="auth-card">
-    <p class="text-uppercase small fw-semibold text-primary mb-1">Bon retour</p>
-    <h1 class="page-heading h2 mb-2">Connectez-vous</h1>
-    <p class="text-secondary mb-4">Accédez à vos réservations et retrouvez vos lieux préférés.</p>
-    <form method="post">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <button type="submit" class="btn btn-primary w-100">Se connecter</button>
-    </form>
-    <p class="mt-4 mb-0 text-center">Pas encore de compte ? <a href="{% url 'signup' %}">Inscrivez-vous</a></p>
-    </div>
+<div class="auth-layout">
+  <div class="row g-0">
+    <aside class="col-lg-5 auth-aside">
+      <div>
+        <span class="brand-mark mb-4" aria-hidden="true">R</span>
+        <p class="hero-kicker mb-3">Heureux de vous revoir</p>
+        <h2>Vos prochains moments commencent ici.</h2>
+        <p class="mt-3">Retrouvez vos lieux favoris, vos réservations et vos créneaux à venir en un seul endroit.</p>
+      </div>
+      <div class="auth-aside-note"><span aria-hidden="true">✦</span> Un espace. Tous vos rendez-vous.</div>
+    </aside>
+    <section class="col-lg-7 auth-form-panel">
+      <p class="section-kicker mb-1">Espace membre</p>
+      <h1 class="page-heading h2 mb-2">Connectez-vous</h1>
+      <p class="text-secondary mb-4">Entrez vos identifiants pour continuer.</p>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary w-100 mt-2">Se connecter <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="mt-4 mb-0 text-center small">Pas encore de compte ? <a href="{% url 'signup' %}" class="fw-semibold">Créer un compte</a></p>
+      <a href="{% url 'place-list' %}" class="back-link d-inline-block mt-4">← Continuer sans compte</a>
+    </section>
   </div>
 </div>
 {% endblock %}

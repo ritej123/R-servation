@@ -2,6 +2,7 @@ import json
 from datetime import date, datetime, time, timedelta
 
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
@@ -186,4 +187,9 @@ def cancel_booking_page(request, booking_id):
     if booking.status == Booking.Status.CONFIRMED and booking.start > timezone.now():
         booking.status = Booking.Status.CANCELLED
         booking.save(update_fields=["status"])
+        messages.success(
+            request,
+            "Votre réservation a été annulée.",
+            extra_tags="reservation-sync",
+        )
     return redirect("my-bookings")

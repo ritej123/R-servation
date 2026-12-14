@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Réserver {{ place.name }} · Réservations{% endblock %}
+
+{% block content %}
+<a href="{% url 'place-detail' place.pk %}" class="back-link mb-3">← Retour à la fiche du lieu</a>
+
+<header class="place-page-heading mb-3">
+  <p class="section-kicker mb-1">Réserver un créneau</p>
+  <h1 class="page-heading h2 mb-2">{{ place.name }}</h1>
+  <p class="text-secondary mb-0">{{ place.city }} · Ouvert de {{ place.opening_time|time:"H:i" }} à {{ place.closing_time|time:"H:i" }}</p>
+</header>
+
+{% include "places/_place_navigation.html" %}
+
+<section class="booking-panel booking-page-panel mb-5" id="booking">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <p class="section-kicker mb-1">Disponibilités en direct</p>
+      <h2 class="h3 section-heading mb-1">Choisissez votre créneau</h2>
+      <p class="text-secondary mb-0">Les créneaux libres se mettent à jour automatiquement et se synchronisent entre vos onglets.</p>
+    </div>
+    <div class="calendar-legend">
+      <span><i class="legend-dot" style="background:#1eaa78"></i>Libre</span>
+      <span><i class="legend-dot" style="background:#6758df"></i>Ma réservation</span>
+      <span><i class="legend-dot" style="background:#b9bfce"></i>Réservé</span>
+    </div>
+  </div>
+
+  {% if not user.is_authenticated %}
+    <div class="login-hint mb-3">
+      <span>Connectez-vous pour confirmer votre réservation.</span>
+      <a href="{% url 'login' %}?next={{ request.path }}">Connexion →</a>
+    </div>
+  {% endif %}
+  <div id="booking-message" role="status" aria-live="polite"></div>
+  <div id="calendar"
+       data-place-id="{{ place.pk }}"
+       data-events-url="{% url 'booking-events' place.pk %}"
+       data-book-url="{% url 'booking-book' place.pk %}"
+       data-cancel-url="{% url 'booking-cancel' 0 %}"
+       data-login-url="{% url 'login' %}"
+       data-csrf="{{ csrf_token }}"
+       data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}"
+       data-open="{{ place.opening_time|time:'H:i:s' }}"
+       data-close="{{ place.closing_time|time:'H:i:s' }}"
+       data-slot-minutes="{{ place.slot_duration }}"></div>
+
+  {% if user.is_authenticated %}
+    <a href="{% url 'my-bookings' %}" class="small d-inline-block mt-3">Retrouver toutes mes réservations →</a>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/fr.global.min.js"></script>
+<script src="{% static 'js/booking.js' %}?v=20261214-3"></script>
+{% endblock %}

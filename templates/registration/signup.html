@@ -1,19 +1,30 @@
 {% extends "base.html" %}
-{% block title %}Inscription{% endblock %}
+{% block title %}Créer un compte · Réservations{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-7 col-lg-5">
-    <div class="auth-card">
-    <p class="text-uppercase small fw-semibold text-primary mb-1">Bienvenue</p>
-    <h1 class="page-heading h2 mb-2">Créer votre compte</h1>
-    <p class="text-secondary mb-4">Inscrivez-vous pour réserver vos prochains créneaux.</p>
-    <form method="post">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <button type="submit" class="btn btn-primary w-100">S'inscrire</button>
-    </form>
-    <p class="mt-4 mb-0 text-center">Vous avez déjà un compte ? <a href="{% url 'login' %}">Connectez-vous</a></p>
-    </div>
+<div class="auth-layout">
+  <div class="row g-0">
+    <aside class="col-lg-5 auth-aside">
+      <div>
+        <span class="brand-mark mb-4" aria-hidden="true">R</span>
+        <p class="hero-kicker mb-3">Bienvenue à bord</p>
+        <h2>Faites de la place à vos prochaines expériences.</h2>
+        <p class="mt-3">Créez votre compte pour réserver en quelques clics et garder votre agenda synchronisé.</p>
+      </div>
+      <div class="auth-aside-note"><span aria-hidden="true">♡</span> Vos lieux préférés vous suivent.</div>
+    </aside>
+    <section class="col-lg-7 auth-form-panel">
+      <p class="section-kicker mb-1">Inscription gratuite</p>
+      <h1 class="page-heading h2 mb-2">Créer votre compte</h1>
+      <p class="text-secondary mb-4">Quelques informations et vous pourrez réserver.</p>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary w-100 mt-2">Créer mon compte <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="mt-4 mb-0 text-center small">Vous avez déjà un compte ? <a href="{% url 'login' %}" class="fw-semibold">Connectez-vous</a></p>
+      <a href="{% url 'place-list' %}" class="back-link d-inline-block mt-4">← Retour à l'exploration</a>
+    </section>
   </div>
 </div>
 {% endblock %}

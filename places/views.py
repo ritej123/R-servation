@@ -1,7 +1,7 @@
 from math import asin, cos, radians, sin, sqrt
 
 from django.contrib.auth.forms import UserCreationForm
-from django.db.models import Avg, Count, Q
+from django.db.models import Avg, Count
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView
 
@@ -27,15 +27,6 @@ class PlaceListView(ListView):
         qs = Place.objects.select_related("category").annotate(
             avg_rating=Avg("reviews__rating"), review_count=Count("reviews")
         )
-        q = self.request.GET.get("q", "").strip()
-        category = self.request.GET.get("category", "")
-
-        if q:
-            qs = qs.filter(
-                Q(name__icontains=q) | Q(city__icontains=q) | Q(address__icontains=q)
-            )
-        if category.isdigit():
-            qs = qs.filter(category_id=category)
 
         places = list(qs)
 
@@ -71,24 +62,51 @@ class PlaceListView(ListView):
         return ctx
 
 
-class PlaceDetailView(DetailView):
-    """UI : affiche la fiche du lieu, son calendrier et les avis."""
+class PlaceSectionView(DetailView):
+    """Contexte commun aux pages d'un lieu."""
 
     model = Place
-    template_name = "places/place_detail.html"
     context_object_name = "place"
+    active_section = ""
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         reviews = self.object.reviews.select_related("user")
         stats = reviews.aggregate(avg=Avg("rating"), count=Count("id"))
-        user = self.request.user
-
-        ctx["reviews"] = reviews
         ctx["average"] = round(stats["avg"] or 0, 1)
         ctx["review_count"] = stats["count"]
+        ctx["active_section"] = self.active_section
+        return ctx
+
+
+class PlaceDetailView(PlaceSectionView):
+    """UI : présente le lieu et ses informations pratiques."""
+
+    template_name = "places/place_detail.html"
+    active_section = "overview"
+
+
+class PlaceBookingView(PlaceSectionView):
+    """UI : affiche uniquement le calendrier de réservation du lieu."""
+
+    template_name = "places/place_booking.html"
+    active_section = "booking"
+
+
+class PlaceReviewsView(PlaceSectionView):
+    """UI : affiche les avis et le formulaire de notation du lieu."""
+
+    template_name = "places/place_reviews.html"
+    active_section = "reviews"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        reviews = self.object.reviews.select_related("user")
+        ctx["reviews"] = reviews
         ctx["my_review"] = (
-            reviews.filter(user=user).first() if user.is_authenticated else None
+            reviews.filter(user=self.request.user).first()
+            if self.request.user.is_authenticated
+            else None
         )
         return ctx
 
