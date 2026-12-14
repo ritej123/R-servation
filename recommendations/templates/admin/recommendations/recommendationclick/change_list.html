@@ -1,0 +1,14 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+  <section class="module" aria-label="Statistiques des recommandations">
+    <h2>Performance des recommandations</h2>
+    <div class="p-3">
+      <strong>CTR : {{ recommendation_ctr }}%</strong>
+      <span class="quiet">
+        — {{ recommendation_clicks }} clics / {{ recommendation_impressions }} impressions
+      </span>
+    </div>
+  </section>
+  {{ block.super }}
+{% endblock %}

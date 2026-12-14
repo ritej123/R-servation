@@ -21,6 +21,7 @@ class Place(models.Model):
     )
     name = models.CharField("nom", max_length=150)
     description = models.TextField(blank=True)
+    tags = models.CharField("mots-clés", max_length=500, blank=True)
     address = models.CharField("adresse", max_length=255)
     city = models.CharField("ville", max_length=100)
     latitude = models.FloatField()

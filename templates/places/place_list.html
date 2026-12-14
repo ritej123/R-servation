@@ -84,6 +84,29 @@
   </div>
 </div>
 
+<section class="recommendation-panel mb-4"
+         data-recommendation-widget
+         data-endpoint="{% url 'recommendations-api' %}"
+         data-click-endpoint="{% url 'recommendation-click-api' %}"
+         data-k="6"
+         data-lat="{{ request.GET.lat }}"
+         data-lng="{{ request.GET.lng }}"
+         aria-labelledby="recommendation-title">
+  <div class="recommendation-heading">
+    <div>
+      <p class="section-kicker mb-1">Sélection personnalisée</p>
+      <h2 id="recommendation-title" class="h4 mb-0">Recommandé pour vous</h2>
+    </div>
+    <span class="recommendation-spark" aria-hidden="true">✦</span>
+  </div>
+  <p class="recommendation-status small text-secondary mb-3" data-recommendation-status
+     role="status" aria-live="polite">
+    <span class="spinner-border spinner-border-sm me-2" data-recommendation-spinner aria-hidden="true"></span>
+    <span data-recommendation-message>Chargement de vos suggestions…</span>
+  </p>
+  <div class="recommendation-grid" data-recommendation-cards></div>
+</section>
+
 <div class="row g-4">
   <div class="col-lg-5">
     <section class="surface-card overflow-hidden" aria-label="Résultats">
@@ -136,8 +159,10 @@
 
 {% block extra_js %}
 {{ places_json|json_script:"places-data" }}
+<form hidden>{% csrf_token %}</form>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="{% static 'js/discovery.js' %}?v=20261214-2"></script>
+<script src="{% static 'js/recommendations.js' %}?v=20261214-2"></script>
 <script>
 const places = JSON.parse(document.getElementById("places-data").textContent);
 

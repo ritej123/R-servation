@@ -1,64 +1,85 @@
-🌍 R-servation – Smart Place Booking Platform
+# R-servation
 
-R-servation is a web-based reservation platform developed with Django that allows users to discover places, explore their details, check availability, book time slots, and share their experiences through reviews and ratings.
+Application Django de découverte de lieux et de réservation de créneaux, avec un
+moteur de recommandations hybride.
 
-The platform provides an interactive and user-friendly interface, personalized recommendations, and location-based search to make finding and booking places easier.
+## Recommandations
 
-✨ Features
+L’application `recommendations` combine :
 
-🔎 Place Discovery
+- les notes des avis et les réservations confirmées dans une matrice creuse ;
+- la popularité bayésienne, le profil de contenu TF-IDF et la similarité cosinus ;
+- le filtrage collaboratif item-item kNN et TruncatedSVD ;
+- la distance de Haversine lorsque la position est disponible.
 
-Search and filter places based on different criteria.
+Les nouveaux utilisateurs reçoivent des recommandations basées sur le contenu et
+la popularité. Les résultats sont ensuite limités aux lieux ayant au moins un
+créneau libre dans les sept prochains jours. Les raisons sont renvoyées avec les
+résultats pour être affichées dans l’interface.
 
-Interactive map powered by Leaflet.
+## Installation et jeu de démonstration
 
-Geolocation feature to discover places around you.
+Depuis la racine du dépôt :
 
-Detailed pages for each place.
+```powershell
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_recommendation_data
+```
 
-Similar place recommendations.
+Le seed utilise une graine fixe et génère environ 200 utilisateurs, 60 lieux
+autour du Grand Tunis, des préférences latentes, des avis et des réservations.
+Chaque utilisateur reçoit entre 3 et 25 interactions. Pour supprimer puis
+recréer uniquement les données synthétiques :
 
-❤️ Favorites Management
+```powershell
+python manage.py seed_recommendation_data --reset
+```
 
-Add places to your favorites.
+Entraîner le moteur et sauvegarder l’artefact local :
 
-View and manage your favorite places.
+```powershell
+python manage.py train_recommender
+```
 
-📅 Reservation Management
+L’artefact est écrit dans `recommendations/artifacts/` et exclu de Git. Le moteur
+le charge paresseusement et le garde en cache ; en son absence, l’API retombe sur
+la popularité (et la proximité lorsque des coordonnées sont fournies).
 
-Check available time slots.
+## API et interface
 
-Book a reservation for a selected place.
+- `GET /recommendations/api/?lat=36.8&lng=10.2&k=10` : recommandations
+  personnalisées ; les paramètres GPS sont facultatifs mais doivent être fournis
+  ensemble.
+- `GET /recommendations/api/similar/<place_id>/?k=4` : lieux similaires.
+- `POST /recommendations/api/click/` : enregistre un clic avec `place_id` et
+  `position` dans un corps JSON. La protection CSRF Django reste active.
 
-View and manage personal reservations.
+La page de découverte affiche « Recommandé pour vous » ; la fiche d’un lieu
+affiche « Lieux similaires ». Les impressions et clics sont consultables dans
+l’administration Django, qui présente le taux de clic (CTR).
 
-Synchronize reservation updates across multiple browser tabs.
+## Évaluation reproductible
 
-⭐ Reviews and Ratings
+Après avoir généré les données et entraîné le moteur :
 
-Share experiences through user reviews.
+```powershell
+python manage.py evaluate_recommender --k 10
+```
 
-Rate places.
+Le découpage temporel réserve la dernière interaction des utilisateurs ayant au
+moins deux événements. La commande compare popularité, contenu, filtrage
+collaboratif et hybride avec Precision@K, Recall@K, NDCG@K, MAP@K, couverture du
+catalogue et diversité, ainsi que RMSE/MAE pour les prédictions SVD. Les métriques
+sont ventilées par niveau d’activité (`0-2`, `3-10`, `>10`). Une recherche sur
+une grille de poids exporte également les meilleurs compromis.
 
-View feedback from other users.
+Les fichiers `evaluation_metrics.csv`, `evaluation_metrics.md`,
+`evaluation_metrics.png` et `weight_search.csv` sont créés dans
+`recommendations/reports/`.
 
-👤 User Authentication
+## Tests
 
-Create a personal account.
-
-Secure user login.
-
-Manage personal activities and reservations.
-
-🤖 Intelligent Recommendation System
-
-Personalized place recommendations.
-
-Suggestions of similar places.
-
-Tracking of recommendation impressions and clicks to analyze user interactions.
-
-📱 Responsive Design
-
-Modern and intuitive user interface.
-
+```powershell
+python manage.py test recommendations places
+```

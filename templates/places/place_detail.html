@@ -99,9 +99,33 @@
     </a>
   </div>
 </div>
+
+<section class="recommendation-panel mb-4"
+         data-recommendation-widget
+         data-endpoint="{% url 'recommendations-similar-api' place.pk %}"
+         data-click-endpoint="{% url 'recommendation-click-api' %}"
+         data-k="4"
+         data-lat="{{ place.latitude|unlocalize }}"
+         data-lng="{{ place.longitude|unlocalize }}"
+         aria-labelledby="similar-recommendation-title">
+  <div class="recommendation-heading">
+    <div>
+      <p class="section-kicker mb-1">À découvrir aussi</p>
+      <h2 id="similar-recommendation-title" class="h4 mb-0">Lieux similaires</h2>
+    </div>
+    <span class="recommendation-spark" aria-hidden="true">✦</span>
+  </div>
+  <p class="recommendation-status small text-secondary mb-3" data-recommendation-status
+     role="status" aria-live="polite">
+    <span class="spinner-border spinner-border-sm me-2" data-recommendation-spinner aria-hidden="true"></span>
+    <span data-recommendation-message>Chargement des lieux similaires…</span>
+  </p>
+  <div class="recommendation-grid" data-recommendation-cards></div>
+</section>
 {% endblock %}
 
 {% block extra_js %}
+<form hidden>{% csrf_token %}</form>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const mapEl = document.getElementById("map");
@@ -113,6 +137,8 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 }).addTo(map);
 L.marker([lat, lng]).addTo(map);
+window.placeMap = map;
 </script>
 <script src="{% static 'js/place-detail.js' %}?v=20261214-3"></script>
+<script src="{% static 'js/recommendations.js' %}?v=20261214-2"></script>
 {% endblock %}

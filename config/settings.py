@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "places",
     "booking",
     "reviews",
+    "recommendations",
 ]
 
 MIDDLEWARE = [
@@ -125,6 +126,15 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "place-list"
 LOGOUT_REDIRECT_URL = "place-list"
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+RECOMMENDATION_WEIGHTS = {
+    "alpha": 0.35,
+    "beta": 0.30,
+    "gamma": 0.20,
+    "delta": 0.15,
+}
+RECOMMENDATION_MIN_INTERACTIONS = 5
+RECOMMENDATION_CACHE_TIMEOUT = 300
+RECOMMENDATION_ARTIFACT_PATH = BASE_DIR / "recommendations" / "artifacts" / "hybrid.joblib"
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 

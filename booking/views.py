@@ -14,26 +14,12 @@ from django.views.decorators.http import require_GET, require_POST
 from places.models import Place
 
 from .models import Booking
+from .services import generate_slots
 
 
 def local_iso(dt):
     """Datetime avec fuseau -> chaîne ISO à l'heure locale, sans fuseau."""
     return timezone.localtime(dt).replace(tzinfo=None).isoformat()
-
-
-def generate_slots(place, day_from, day_to):
-    """Génère les créneaux (début, fin) entre deux dates (day_to exclu)."""
-    step = timedelta(minutes=place.slot_duration)
-    if step <= timedelta(0):
-        return
-    day = day_from
-    while day < day_to:
-        current = datetime.combine(day, place.opening_time)
-        close = datetime.combine(day, place.closing_time)
-        while current + step <= close:
-            yield current, current + step
-            current += step
-        day += timedelta(days=1)
 
 
 @require_GET
